@@ -23,7 +23,7 @@
         "symfony/translation": "7.4.*",
         "symfony/twig-bundle": "7.4.*",
         "symfony/yaml": "7.4.*",
-        "twig/twig": "^2.12|^3.30"
+        "twig/twig": "^2.12|^3.32.1"
     },
     "config": {
         "allow-plugins": {
