@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Action\ActionRegistry;
 use App\Action\ChangesOutputFormat;
 use App\Enum\ExtensionToConvert;
+use App\Exception\AnimatedImageException;
 use App\Exception\ImageTooLargeException;
 use App\Exception\InvalidImageException;
 use App\Http\DownloadFilename;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
+
+use function Sentry\captureException;
 
 #[Route('/file', name: 'app_file_')]
 final class FileController extends AbstractController
@@ -80,7 +83,9 @@ final class FileController extends AbstractController
         $file = array_values($request->files->all())[0] ?? null;
 
         if (!$file instanceof UploadedFile) {
-            return new Response($this->translator->trans('error.file_not_found'), Response::HTTP_BAD_REQUEST);
+            return $this->exceedsPostMaxSize($request)
+                ? new Response($this->translator->trans('error.file_too_large'), Response::HTTP_REQUEST_ENTITY_TOO_LARGE)
+                : new Response($this->translator->trans('error.file_not_found'), Response::HTTP_BAD_REQUEST);
         }
 
         if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
@@ -103,6 +108,16 @@ final class FileController extends AbstractController
     }
 
     /**
+     * PHP drops a body above post_max_size, so the request arrives without any file.
+     */
+    private function exceedsPostMaxSize(Request $request): bool
+    {
+        $limit = ini_parse_quantity((string) ini_get('post_max_size'));
+
+        return $limit > 0 && (int) $request->headers->get('Content-Length') > $limit;
+    }
+
+    /**
      * @param callable(): string $operation
      */
     private function respondWithProcessedFile(
@@ -117,12 +132,15 @@ final class FileController extends AbstractController
 
         try {
             $resultPath = $operation();
+        } catch (AnimatedImageException) {
+            return new Response($this->translator->trans('error.animated_image'), Response::HTTP_BAD_REQUEST);
         } catch (ImageTooLargeException) {
             return new Response($this->translator->trans('error.image_too_large'), Response::HTTP_BAD_REQUEST);
         } catch (InvalidImageException) {
             return new Response($this->translator->trans('error.invalid_file_type'), Response::HTTP_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->logger->error('Image processing failed.', ['exception' => $e]);
+            captureException($e);
 
             return new Response($this->translator->trans($failureKey), Response::HTTP_INTERNAL_SERVER_ERROR);
         }

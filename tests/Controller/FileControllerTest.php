@@ -2,10 +2,19 @@
 
 namespace App\Tests\Controller;
 
+use App\Action\ActionRegistry;
+use App\Action\RotateAction;
+use App\Controller\FileController;
+use App\Service\FileServiceInterface;
 use Imagick;
+use Psr\Log\NullLogger;
+use Sentry\SentrySdk;
+use Sentry\State\HubInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FileControllerTest extends WebTestCase
 {
@@ -41,6 +50,43 @@ class FileControllerTest extends WebTestCase
 
         $this->assertSame(400, $client->getResponse()->getStatusCode());
         $this->assertStringContainsString('File not found', (string) $client->getResponse()->getContent());
+    }
+
+    public function testBodyAbovePostMaxSizeIsReportedAsTooLarge(): void
+    {
+        $length = ini_parse_quantity((string) ini_get('post_max_size')) + 1;
+
+        $client = static::createClient();
+        $client->request('POST', '/file/resize/50', server: ['CONTENT_LENGTH' => (string) $length]);
+
+        $this->assertSame(413, $client->getResponse()->getStatusCode());
+        $this->assertStringContainsString('File size must be less than 5MB', (string) $client->getResponse()->getContent());
+    }
+
+    public function testProcessingFailureIsReportedToSentry(): void
+    {
+        $failure = new \RuntimeException('Processing failed.');
+        $fileService = $this->createStub(FileServiceInterface::class);
+        $fileService->method('process')->willThrowException($failure);
+        $hub = $this->createMock(HubInterface::class);
+        $hub->expects($this->once())->method('captureException')->with($failure);
+
+        $controller = new FileController(
+            $this->createStub(TranslatorInterface::class),
+            new NullLogger(),
+            new ActionRegistry([new RotateAction()]),
+        );
+        $request = Request::create('/file/rotate/90', 'POST', files: ['file' => $this->createUploadedImage()]);
+
+        $previousHub = SentrySdk::getCurrentHub();
+        SentrySdk::setCurrentHub($hub);
+        try {
+            $response = $controller->process($request, $fileService, 'rotate', '90');
+        } finally {
+            SentrySdk::setCurrentHub($previousHub);
+        }
+
+        $this->assertSame(500, $response->getStatusCode());
     }
 
     public function testResizeRejectsUnsupportedMimeType(): void
@@ -186,7 +232,7 @@ class FileControllerTest extends WebTestCase
         $client->request('POST', '/file/compress/0', [], ['file' => $file]);
 
         $this->assertSame(400, $client->getResponse()->getStatusCode());
-        $this->assertStringContainsString('Compress ratio must be between 1 and 100', (string) $client->getResponse()->getContent());
+        $this->assertStringContainsString('Quality must be between 1 and 100', (string) $client->getResponse()->getContent());
     }
 
     public function testCompressReturnsCompressedImage(): void

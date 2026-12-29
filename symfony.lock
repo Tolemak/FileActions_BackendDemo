@@ -76,7 +76,6 @@
         "files": [
             "config/packages/cache.yaml",
             "config/packages/framework.yaml",
-            "config/preload.php",
             "config/routes/framework.yaml",
             "config/services.yaml",
             "public/index.php",
@@ -171,8 +170,5 @@
             "config/packages/web_profiler.yaml",
             "config/routes/web_profiler.yaml"
         ]
-    },
-    "twig/extra-bundle": {
-        "version": "v3.20.0"
     }
 }

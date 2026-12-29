@@ -13,7 +13,6 @@ export default defineConfig({
     build: {
         rollupOptions: {
             input: {
-                app: './assets/scripts/app.ts',
                 appmain: './assets/scripts/sub/appmain.ts',
                 appaction: './assets/scripts/sub/appaction.ts',
             },

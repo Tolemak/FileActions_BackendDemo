@@ -4,6 +4,7 @@ namespace App\Action;
 
 use App\Enum\ExtensionToConvert;
 use Imagick;
+use ImagickPixel;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 #[AsTaggedItem(priority: 40)]
@@ -36,6 +37,11 @@ final class ConvertAction implements FileAction, ChangesOutputFormat
 
     public function process(Imagick $image, int|string|null $value): void
     {
+        if ($value === ExtensionToConvert::JPEG->value) {
+            $image->setImageBackgroundColor(new ImagickPixel('white'));
+            $image->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
+        }
+
         $image->setImageFormat((string) $value);
     }
 }

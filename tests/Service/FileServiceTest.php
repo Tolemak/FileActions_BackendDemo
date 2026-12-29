@@ -107,6 +107,30 @@ class FileServiceTest extends TestCase
         $this->assertSame(20, $result->getImageHeight());
     }
 
+    public function testExifOrientationIsAppliedToThePixels(): void
+    {
+        $file = $this->createUploadedImage('jpeg', 40, 20);
+        $image = new Imagick($file->getPathname());
+        $left = new Imagick();
+        $left->newImage(20, 20, 'red');
+        $image->compositeImage($left, Imagick::COMPOSITE_OVER, 0, 0);
+        $jpeg = $image->getImageBlob();
+        $exif = "Exif\0\0MM\0*" . pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, Imagick::ORIENTATION_RIGHTTOP, 0, 0);
+        file_put_contents(
+            $file->getPathname(),
+            substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2),
+        );
+
+        $resultPath = $this->processWith($file, new ResizeAction(), 100);
+
+        $result = new Imagick($resultPath);
+        $this->assertSame(20, $result->getImageWidth());
+        $this->assertSame(40, $result->getImageHeight());
+        $this->assertSame(Imagick::ORIENTATION_TOPLEFT, $result->getImageOrientation());
+        $top = $result->getImagePixelColor(10, 5)->getColor();
+        $this->assertGreaterThan($top['b'], $top['r']);
+    }
+
     public function testApplySepiaToneChangesPixelColors(): void
     {
         $file = $this->createUploadedImage(width: 10, height: 10, color: 'blue');
