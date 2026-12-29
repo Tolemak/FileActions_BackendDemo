@@ -3,6 +3,8 @@ when@prod:
         dsn: '%env(default::SENTRY_DSN)%'
         options:
             send_default_pii: false
+            # The body holds the name of the uploaded file.
+            max_request_body_size: none
             ignore_exceptions:
                 - Symfony\Component\HttpKernel\Exception\NotFoundHttpException
                 - Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException

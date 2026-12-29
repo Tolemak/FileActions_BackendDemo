@@ -71,11 +71,21 @@ class FileService implements FileServiceInterface
                 PixelBudget::assertWithin($frame->getImageWidth(), $frame->getImageHeight());
             }
 
-            if ($probe->getNumberImages() > 1) {
+            if ($probe->getNumberImages() > 1 || $this->isAnimatedPng($path)) {
                 throw new AnimatedImageException('Animated images are not supported.');
             }
         } finally {
             $probe->clear();
         }
+    }
+
+    /**
+     * ImageMagick reads only the first frame of an APNG. The format puts its acTL chunk before the pixels.
+     */
+    private function isAnimatedPng(string $path): bool
+    {
+        $content = $this->filesystem->readFile($path);
+
+        return str_starts_with($content, "\x89PNG") && str_contains((string) strstr($content, 'IDAT', true), "\x00\x00\x00\x08acTL");
     }
 }

@@ -49,6 +49,14 @@ describe('processFileAction', () => {
         expect(Swal.fire).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: 'Too large' }));
     });
 
+    it('reports one error when the connection drops during a server error', async () => {
+        const response = new Response('Too large', { status: 413 });
+        vi.spyOn(response, 'text').mockRejectedValue(new TypeError('connection lost'));
+
+        expect(await send(Promise.resolve(response))).toBeNull();
+        expect(error).toHaveBeenCalledExactlyOnceWith('Network Error');
+    });
+
     it('reports a failed connection', async () => {
         expect(await send(Promise.reject(new TypeError('offline')))).toBeNull();
         expect(error).toHaveBeenCalledExactlyOnceWith('Network Error');

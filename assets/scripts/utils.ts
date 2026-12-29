@@ -71,8 +71,8 @@ export async function processFileAction(
     try {
         response = await fetch(new Request(url, { method: 'POST', body: formData }));
         if (response.status !== 200) {
-            error(`HTTP ${response.status}`);
             await sweetAlertErrorRequest(response);
+            error(`HTTP ${response.status}`);
             return null;
         }
         blob = await response.blob();

@@ -171,10 +171,14 @@ class ActionContractTest extends WebTestCase
         $this->assertStringContainsString('Image dimensions are too large to process', (string) $client->getResponse()->getContent());
     }
 
-    public function testRotationOverThePixelBudgetIsRejected(): void
+    /**
+     * @testWith [4000, 3000]
+     *           [3463, 3463]
+     */
+    public function testRotationOverThePixelBudgetIsRejected(int $width, int $height): void
     {
         $client = static::createClient();
-        $client->request('POST', '/file/rotate/45', [], ['file' => $this->upload('png', 4000, 3000)]);
+        $client->request('POST', '/file/rotate/45', [], ['file' => $this->upload('png', $width, $height)]);
 
         $this->assertSame(400, $client->getResponse()->getStatusCode());
         $this->assertStringContainsString('Image dimensions are too large to process', (string) $client->getResponse()->getContent());
@@ -213,7 +217,7 @@ class ActionContractTest extends WebTestCase
     public function testAnimatedImageIsRejected(int $secondFrameSide, string $message): void
     {
         $frame = static fn (int $side): string => "\x2C" . pack('vvvvC', 0, 0, $side, $side, 0) . "\x02\x02\x44\x01\x00";
-        $path = tempnam(sys_get_temp_dir(), 'fixture') . '.gif';
+        $path = tempnam(sys_get_temp_dir(), 'fixture');
         file_put_contents(
             $path,
             'GIF89a' . pack('vvCCC', 1, 1, 0x80, 0, 0) . "\x00\x00\x00\xFF\xFF\xFF" . $frame(1) . $frame($secondFrameSide) . ';',
@@ -225,6 +229,21 @@ class ActionContractTest extends WebTestCase
 
         $this->assertSame(400, $client->getResponse()->getStatusCode());
         $this->assertStringContainsString($message, (string) $client->getResponse()->getContent());
+    }
+
+    public function testAnimatedPngIsRejected(): void
+    {
+        $file = $this->upload('png', 2, 2);
+        $png = $file->getContent();
+        $control = 'acTL' . pack('NN', 2, 0);
+        // The signature and the IHDR chunk take 33 bytes.
+        file_put_contents($file->getPathname(), substr($png, 0, 33) . pack('N', 8) . $control . pack('N', crc32($control)) . substr($png, 33));
+
+        $client = static::createClient();
+        $client->request('POST', '/file/sepia/80', [], ['file' => $file]);
+
+        $this->assertSame(400, $client->getResponse()->getStatusCode());
+        $this->assertStringContainsString('Animated images are not supported', (string) $client->getResponse()->getContent());
     }
 
     /**
