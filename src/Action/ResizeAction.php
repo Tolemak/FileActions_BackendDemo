@@ -27,8 +27,8 @@ final class ResizeAction implements FileAction
     public function process(Imagick $image, int|string|null $value): void
     {
         $factor = (int) $value / 100;
-        $width = (int) ($image->getImageWidth() * $factor);
-        $height = (int) ($image->getImageHeight() * $factor);
+        $width = max(1, (int) ($image->getImageWidth() * $factor));
+        $height = max(1, (int) ($image->getImageHeight() * $factor));
         PixelBudget::assertWithin($width, $height);
 
         $image->scaleImage($width, $height);

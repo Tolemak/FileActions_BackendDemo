@@ -36,7 +36,7 @@ home:
         convert:
             text: Zapisz obraz w innym formacie.
         compress:
-            text: Zmniejsz wagę pliku kosztem jakości.
+            text: Zmniejsz wagę pliku JPG kosztem jakości.
         rotate:
             text: Obróć obraz o wybrany kąt.
         sepia:
@@ -59,9 +59,9 @@ convert:
 compress:
     title: Kompresja
     header: Skompresuj obraz
-    description: Wgraj obraz i wybierz poziom kompresji od 1 do 100. Wyższy poziom daje mniejszy plik i niższą jakość.
+    description: Wgraj obraz i wybierz jakość JPEG od 1 do 100. Niższa jakość daje mniejszy plik. PNG pozostaje bezstratny, więc jego rozmiar może się prawie nie zmienić, a GIF pomija to ustawienie.
     button: Skompresuj
-    prompt_title: Poziom kompresji (1–100)
+    prompt_title: Jakość JPEG (1–100)
 
 rotate:
     title: Obrót
@@ -92,11 +92,12 @@ error:
     invalid_file_type: Plik musi być w formacie JPEG, PNG lub GIF
     file_too_large: Rozmiar pliku musi być mniejszy niż 5MB
     image_too_large: Obraz ma zbyt duże wymiary, aby go przetworzyć
+    animated_image: Animowane obrazy nie są obsługiwane
     resize_invalid: Rozmiar musi być pomiędzy 10 a 300
     resize_failed: Nie udało się zmienić rozmiaru pliku. Spróbuj ponownie.
     convert_invalid: Format docelowy musi być jpeg, png lub gif
     convert_failed: Nie udało się przekonwertować pliku. Spróbuj ponownie.
-    compress_invalid: Poziom kompresji musi być pomiędzy 1 a 100
+    compress_invalid: Jakość musi być pomiędzy 1 a 100
     compress_failed: Nie udało się skompresować pliku. Spróbuj ponownie.
     rotate_invalid: Kąt obrotu musi być pomiędzy 0 a 360
     rotate_failed: Nie udało się obrócić pliku. Spróbuj ponownie.

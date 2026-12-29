@@ -11,13 +11,13 @@ Wrzucasz obrazek, dostajesz go z powrotem przeskalowany, skonwertowany, skompres
 ```bash
 cd container
 docker compose up -d --build
-docker compose exec web-server composer install
+docker compose exec --user "$(id -u):$(id -g)" web-server composer install
 cd .. && npm install && npm run build
 ```
 
 Aplikacja pod `http://localhost:40055`. Domyślny obraz jest produkcyjny; z Xdebugiem (port 9000, pasuje do `.vscode/launch.json`) trzeba dodać `-f docker-compose.yml -f docker-compose.dev.yml`.
 
-Bez Dockera: PHP 8.3 z `ext-imagick`, potem `composer install`, `npm run build` i `php -S 127.0.0.1:8000 -t public`. `.env` domyślnie ma `prod`, dla profilera ustaw `APP_ENV=dev` w `.env.local`.
+Bez Dockera: PHP 8.3 z `ext-imagick`, potem `composer install`, `npm install`, `npm run build` i `php -d upload_max_filesize=6M -d post_max_size=8M -S 127.0.0.1:8000 -t public`. `.env` domyślnie ma `prod`, dla profilera ustaw `APP_ENV=dev` w `.env.local`.
 
 Obraz produkcyjny: po zielonych testach na `master` CI buduje cały runtime z `container/Dockerfile.app` (`vendor` z Composera, assety Vite, Apache na porcie 8080 bez roota), wypycha go jako `ghcr.io/tolemak/fileactions-app:<sha commita>` (i `:latest`) i dołącza podpisane poświadczenie pochodzenia builda. Serwer sam pobiera obraz i weryfikuje poświadczenie; CI nigdy się z nim nie łączy.
 
@@ -28,12 +28,16 @@ Jeden obrazek (`jpeg`/`png`/`gif`, do 5 MB) jako `multipart/form-data`, wynik wr
 ```
 POST /file/resize/{size}          10-300 (%)
 POST /file/convert/{extension}    jpeg | png | gif
-POST /file/compress/{ratio}       1-100
+POST /file/compress/{quality}     1-100
 POST /file/rotate/{degrees}       0-360
 POST /file/sepia/{intensity}      1-100
 ```
 
-Obrazy powyżej 24 megapikseli są odrzucane (`PixelBudget::MAX_PIXELS`): plik 5 MB może się zdekodować do setek megapikseli, więc wymiary są czytane z nagłówka przed dekodowaniem. Przy 8 bajtach na piksel (Q16) mieści się to z zapasem w limicie pamięci Imagick 256 MB ustawionym w `FileService`.
+`{quality}` to jakość JPEG: niższa daje mniejszy plik. PNG pozostaje bezstratny, wartość zmienia tylko sposób spakowania; GIF ją pomija.
+
+Animowane obrazy są odrzucane. Orientacja z EXIF jest nakładana na piksele, a przezroczystość przy konwersji do JPEG staje się biała.
+
+Obrazy powyżej 24 megapikseli są odrzucane, także gdy limit przekroczyłby wynik skalowania lub obrotu (`PixelBudget::MAX_PIXELS`): plik 5 MB może się zdekodować do setek megapikseli, więc wymiary są czytane z nagłówka przed dekodowaniem. Przy 8 bajtach na piksel (Q16) mieści się to z zapasem w limicie pamięci Imagick 256 MB ustawionym w `FileService`.
 
 ## Dodawanie akcji
 

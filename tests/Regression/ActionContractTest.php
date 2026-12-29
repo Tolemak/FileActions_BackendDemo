@@ -117,8 +117,8 @@ class ActionContractTest extends WebTestCase
         yield 'resize above' => ['/file/resize/301', 'Size must be between 10 and 300'];
         yield 'convert unknown' => ['/file/convert/bmp', 'Extension must be jpeg, png or gif'];
         yield 'convert uppercase' => ['/file/convert/PNG', 'Extension must be jpeg, png or gif'];
-        yield 'compress below' => ['/file/compress/0', 'Compress ratio must be between 1 and 100'];
-        yield 'compress above' => ['/file/compress/101', 'Compress ratio must be between 1 and 100'];
+        yield 'compress below' => ['/file/compress/0', 'Quality must be between 1 and 100'];
+        yield 'compress above' => ['/file/compress/101', 'Quality must be between 1 and 100'];
         yield 'rotate above' => ['/file/rotate/361', 'Degrees must be between 0 and 360'];
         yield 'sepia below' => ['/file/sepia/0', 'Intensity must be between 1 and 100'];
         yield 'sepia above' => ['/file/sepia/101', 'Intensity must be between 1 and 100'];
@@ -169,6 +169,62 @@ class ActionContractTest extends WebTestCase
 
         $this->assertSame(400, $client->getResponse()->getStatusCode());
         $this->assertStringContainsString('Image dimensions are too large to process', (string) $client->getResponse()->getContent());
+    }
+
+    public function testRotationOverThePixelBudgetIsRejected(): void
+    {
+        $client = static::createClient();
+        $client->request('POST', '/file/rotate/45', [], ['file' => $this->upload('png', 4000, 3000)]);
+
+        $this->assertSame(400, $client->getResponse()->getStatusCode());
+        $this->assertStringContainsString('Image dimensions are too large to process', (string) $client->getResponse()->getContent());
+    }
+
+    public function testResizeKeepsAtLeastOnePixelPerSide(): void
+    {
+        $client = static::createClient();
+        $result = $this->post($client, '/file/resize/10', $this->upload('png', 5, 100));
+
+        $this->assertSame(1, $result->getImageWidth());
+        $this->assertSame(10, $result->getImageHeight());
+    }
+
+    public function testConvertToJpegPutsTransparencyOnWhite(): void
+    {
+        $client = static::createClient();
+        $result = $this->post($client, '/file/convert/jpeg', $this->upload('png', 10, 10, 'transparent'));
+
+        $pixel = $result->getImagePixelColor(5, 5)->getColor();
+        $this->assertSame([255, 255, 255], [$pixel['r'], $pixel['g'], $pixel['b']]);
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function animations(): iterable
+    {
+        yield 'small frames' => [1, 'Animated images are not supported'];
+        yield 'second frame over the pixel budget' => [5000, 'Image dimensions are too large to process'];
+    }
+
+    /**
+     * @dataProvider animations
+     */
+    public function testAnimatedImageIsRejected(int $secondFrameSide, string $message): void
+    {
+        $frame = static fn (int $side): string => "\x2C" . pack('vvvvC', 0, 0, $side, $side, 0) . "\x02\x02\x44\x01\x00";
+        $path = tempnam(sys_get_temp_dir(), 'fixture') . '.gif';
+        file_put_contents(
+            $path,
+            'GIF89a' . pack('vvCCC', 1, 1, 0x80, 0, 0) . "\x00\x00\x00\xFF\xFF\xFF" . $frame(1) . $frame($secondFrameSide) . ';',
+        );
+        $this->tempFiles[] = $path;
+
+        $client = static::createClient();
+        $client->request('POST', '/file/sepia/80', [], ['file' => new UploadedFile($path, 'animated.gif', 'image/gif', null, true)]);
+
+        $this->assertSame(400, $client->getResponse()->getStatusCode());
+        $this->assertStringContainsString($message, (string) $client->getResponse()->getContent());
     }
 
     /**
@@ -231,7 +287,7 @@ class ActionContractTest extends WebTestCase
     public static function rangePrompts(): iterable
     {
         yield 'resize' => ['resize', 'New size in % of the original'];
-        yield 'compress' => ['compress', 'Compression level (1–100)'];
+        yield 'compress' => ['compress', 'JPEG quality (1–100)'];
         yield 'rotate' => ['rotate', 'Rotation angle in degrees'];
         yield 'sepia' => ['sepia', 'Sepia intensity (1–100)'];
     }
@@ -287,6 +343,16 @@ class ActionContractTest extends WebTestCase
             ['/file-view/resize', '/file-view/convert', '/file-view/compress', '/file-view/rotate', '/file-view/sepia'],
             array_slice($crawler->filter('.paper a')->each(static fn ($a): string => (string) $a->attr('href')), 0, 5),
         );
+    }
+
+    public function testCompressPageDescribesTheValueAsQuality(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/file-view/compress');
+        $this->assertSelectorTextContains('.lead', 'Lower quality gives a smaller file.');
+
+        $client->request('GET', '/file-view/compress?_locale=pl');
+        $this->assertSelectorTextContains('.lead', 'Niższa jakość daje mniejszy plik.');
     }
 
     public function testPolishPageTexts(): void

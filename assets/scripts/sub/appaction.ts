@@ -47,8 +47,8 @@ class ActionApp extends SubAppWithFilePond {
 
         const url = actionUrl(this._filePondElement.dataset.action ?? '', value);
         const result = await processFileAction(url, fieldName, file, load, error);
-        this._filePond.removeFiles();
         if (result) {
+            this._filePond.removeFiles();
             saveBlobAsFile(result);
         }
     }

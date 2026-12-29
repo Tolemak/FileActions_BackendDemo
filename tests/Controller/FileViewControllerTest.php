@@ -87,9 +87,10 @@ class FileViewControllerTest extends WebTestCase
      */
     public function testEveryPageHasTheStatusBarAndItsScript(string $path): void
     {
-        if (!is_file(dirname(__DIR__, 2) . '/public/build/.vite/entrypoints.json')) {
-            $this->markTestSkipped('Frontend build missing, run `npm run build` first.');
-        }
+        $this->assertFileExists(
+            dirname(__DIR__, 2) . '/public/build/.vite/entrypoints.json',
+            'Frontend build missing, run `npm run build` first.',
+        );
 
         $client = static::createClient();
         $client->request('GET', $path);

@@ -36,7 +36,7 @@ home:
         convert:
             text: Save the image in another format.
         compress:
-            text: Make the file lighter at the cost of quality.
+            text: Make a JPG lighter at the cost of quality.
         rotate:
             text: Turn the image by the angle you choose.
         sepia:
@@ -59,9 +59,9 @@ convert:
 compress:
     title: Compress
     header: Compress an image
-    description: Upload an image and choose a compression level from 1 to 100. A higher level gives a smaller file and lower quality.
+    description: Upload an image and choose the JPEG quality from 1 to 100. Lower quality gives a smaller file. A PNG stays lossless, so its size may barely change, and a GIF ignores this setting.
     button: Compress
-    prompt_title: Compression level (1–100)
+    prompt_title: JPEG quality (1–100)
 
 rotate:
     title: Rotate
@@ -92,11 +92,12 @@ error:
     invalid_file_type: File must be a JPEG, PNG or GIF
     file_too_large: File size must be less than 5MB
     image_too_large: Image dimensions are too large to process
+    animated_image: Animated images are not supported
     resize_invalid: Size must be between 10 and 300
     resize_failed: Could not resize the file. Please try again.
     convert_invalid: Extension must be jpeg, png or gif
     convert_failed: Could not convert the file. Please try again.
-    compress_invalid: Compress ratio must be between 1 and 100
+    compress_invalid: Quality must be between 1 and 100
     compress_failed: Could not compress the file. Please try again.
     rotate_invalid: Degrees must be between 0 and 360
     rotate_failed: Could not rotate the file. Please try again.

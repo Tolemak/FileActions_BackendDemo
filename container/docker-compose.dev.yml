@@ -2,3 +2,5 @@ services:
   web-server:
     build:
       target: dev
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

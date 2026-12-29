@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Exception\AnimatedImageException;
 use App\Exception\InvalidImageException;
 use Imagick;
 use Symfony\Component\Filesystem\Filesystem;
@@ -40,6 +41,7 @@ class FileService implements FileServiceInterface
                     throw new InvalidImageException('Image could not be decoded.', previous: $e);
                 }
 
+                $image->autoOrient();
                 $operation($image);
                 $image->writeImage($temp);
             } finally {
@@ -65,7 +67,13 @@ class FileService implements FileServiceInterface
                 throw new InvalidImageException('Image header could not be read.', previous: $e);
             }
 
-            PixelBudget::assertWithin($probe->getImageWidth(), $probe->getImageHeight());
+            foreach ($probe as $frame) {
+                PixelBudget::assertWithin($frame->getImageWidth(), $frame->getImageHeight());
+            }
+
+            if ($probe->getNumberImages() > 1) {
+                throw new AnimatedImageException('Animated images are not supported.');
+            }
         } finally {
             $probe->clear();
         }

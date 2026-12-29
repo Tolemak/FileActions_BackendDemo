@@ -67,8 +67,15 @@ export async function processFileAction(
     formData.append(fieldName, file, file.name);
 
     let response: Response;
+    let blob: Blob;
     try {
         response = await fetch(new Request(url, { method: 'POST', body: formData }));
+        if (response.status !== 200) {
+            error(`HTTP ${response.status}`);
+            await sweetAlertErrorRequest(response);
+            return null;
+        }
+        blob = await response.blob();
     } catch {
         const { networkErrorTitle, networkErrorText } = getTranslations();
         error(networkErrorTitle);
@@ -76,13 +83,6 @@ export async function processFileAction(
         return null;
     }
 
-    if (response.status !== 200) {
-        error(`HTTP ${response.status}`);
-        await sweetAlertErrorRequest(response);
-        return null;
-    }
-
-    const blob = await response.blob();
     load(String(response.status));
     showResult(blob);
 

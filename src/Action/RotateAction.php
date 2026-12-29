@@ -2,6 +2,7 @@
 
 namespace App\Action;
 
+use App\Service\PixelBudget;
 use Imagick;
 use ImagickPixel;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
@@ -26,6 +27,15 @@ final class RotateAction implements FileAction
 
     public function process(Imagick $image, int|string|null $value): void
     {
+        $width = $image->getImageWidth();
+        $height = $image->getImageHeight();
+        $sin = abs(sin(deg2rad((int) $value)));
+        $cos = abs(cos(deg2rad((int) $value)));
+        PixelBudget::assertWithin(
+            (int) round($width * $cos + $height * $sin),
+            (int) round($width * $sin + $height * $cos),
+        );
+
         $image->rotateImage(new ImagickPixel('white'), (int) $value);
     }
 }
