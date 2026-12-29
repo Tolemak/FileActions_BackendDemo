@@ -29,7 +29,8 @@ class FileService implements FileServiceInterface
 
             Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, self::MEMORY_LIMIT_BYTES);
             Imagick::setResourceLimit(Imagick::RESOURCETYPE_MAP, self::MEMORY_LIMIT_BYTES);
-            Imagick::setResourceLimit(Imagick::RESOURCETYPE_AREA, PixelBudget::MAX_PIXELS);
+            // ImageMagick accepts only an area below this limit.
+            Imagick::setResourceLimit(Imagick::RESOURCETYPE_AREA, PixelBudget::MAX_PIXELS + 1);
             Imagick::setResourceLimit(Imagick::RESOURCETYPE_DISK, 0);
 
             $image = new Imagick();

@@ -172,8 +172,8 @@ class ActionContractTest extends WebTestCase
     }
 
     /**
-     * @testWith [4000, 3000]
-     *           [3463, 3463]
+     * @testWith [3400, 2500]
+     *           [2826, 2826]
      */
     public function testRotationOverThePixelBudgetIsRejected(int $width, int $height): void
     {
@@ -182,6 +182,14 @@ class ActionContractTest extends WebTestCase
 
         $this->assertSame(400, $client->getResponse()->getStatusCode());
         $this->assertStringContainsString('Image dimensions are too large to process', (string) $client->getResponse()->getContent());
+    }
+
+    public function testRotationAtThePixelBudgetSucceeds(): void
+    {
+        $client = static::createClient();
+        $result = $this->post($client, '/file/rotate/90', $this->upload('jpeg', 4000, 4000));
+
+        $this->assertSame(4000, $result->getImageWidth());
     }
 
     public function testResizeKeepsAtLeastOnePixelPerSide(): void

@@ -37,7 +37,7 @@ POST /file/sepia/{intensity}      1-100
 
 Animowane obrazy są odrzucane. Orientacja z EXIF jest nakładana na piksele, a przezroczystość przy konwersji do JPEG staje się biała.
 
-Obrazy powyżej 24 megapikseli są odrzucane, także gdy limit przekroczyłby wynik skalowania lub obrotu (`PixelBudget::MAX_PIXELS`): plik 5 MB może się zdekodować do setek megapikseli, więc wymiary są czytane z nagłówka przed dekodowaniem. Przy 8 bajtach na piksel (Q16) mieści się to z zapasem w limicie pamięci Imagick 256 MB ustawionym w `FileService`.
+Obrazy powyżej 16 megapikseli są odrzucane, także gdy limit przekroczyłby wynik skalowania lub obrotu (`PixelBudget::MAX_PIXELS`): plik 5 MB może się zdekodować do setek megapikseli, więc wymiary są czytane z nagłówka przed dekodowaniem. Obrót i sepia trzymają dwie kopie obrazu, a przy 8 bajtach na piksel (Q16) obie mieszczą się w limicie pamięci Imagick 256 MB ustawionym w `FileService`.
 
 ## Dodawanie akcji
 

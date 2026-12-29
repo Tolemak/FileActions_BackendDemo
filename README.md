@@ -37,7 +37,7 @@ POST /file/sepia/{intensity}      1-100
 
 Animated images are rejected. The EXIF orientation is applied to the pixels, and transparency turns white when converting to JPEG.
 
-Images are rejected above 24 megapixels, also when resizing or rotating would exceed that (`PixelBudget::MAX_PIXELS`): a 5 MB upload can still decode to hundreds of megapixels, so dimensions are read from the header before decoding. At 8 bytes per pixel (Q16) this stays well under the 256 MB Imagick memory limit set in `FileService`.
+Images are rejected above 16 megapixels, also when resizing or rotating would exceed that (`PixelBudget::MAX_PIXELS`): a 5 MB upload can still decode to hundreds of megapixels, so dimensions are read from the header before decoding. Rotating and sepia hold two copies of the image, and at 8 bytes per pixel (Q16) both fit in the 256 MB Imagick memory limit set in `FileService`.
 
 ## Adding an action
 
