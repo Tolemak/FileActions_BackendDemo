@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: Tolemak/.github/.github/workflows/php-ci.yml@b2d0751e30f19a20e966a927c4de3fd089edc83d # v2.0.1
+    uses: Tolemak/.github/.github/workflows/php-ci.yml@4d00466887a8b43aeb34f1cf54f3ccf394132d35 # v2.1.0
     with:
       php-version: "8.3"
       extensions: imagick, zip, ctype, iconv
@@ -31,7 +31,7 @@ jobs:
   quality-gate:
     needs: [ci]
     if: ${{ !cancelled() }}
-    uses: Tolemak/.github/.github/workflows/quality-gate.yml@b2d0751e30f19a20e966a927c4de3fd089edc83d # v2.0.1
+    uses: Tolemak/.github/.github/workflows/quality-gate.yml@4d00466887a8b43aeb34f1cf54f3ccf394132d35 # v2.1.0
     with:
       needs: ${{ toJSON(needs) }}
       coverage-paths: src/**/*.php
